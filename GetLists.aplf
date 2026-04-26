@@ -1,0 +1,59 @@
+ R←GetLists USERID;DTBV;I;LS;N;NSS;T;UNS
+⍝ Return a namespace representing a collection of list IDs and names
+⍝ for the given USERID.  The result object looks like this (result not
+⍝ in JSON, JAWS will convert the namespace for us):
+⍝
+⍝ {
+⍝   "listId1": {
+⍝     "name": "My First List"
+⍝   },
+⍝   "listId2": {
+⍝     "name": "Shopping List"
+⍝   },
+⍝   "listId3": {
+⍝     "name": "Todo Items"
+⍝   }
+⍝ }
+
+⍝ Each user gets a namespace within this ws that holds their lists.  A
+⍝ user namespace is organized like so:
+
+⍝ Namespace: USER1
+⍝ {
+⍝   "listId1": {
+⍝     "name" : "My First List"
+⍝     "rows" : 3
+⍝     "cols" : 1
+⍝     "cells": [[row:0; col:0; value:'dog'],
+⍝               [row:1; col:0; value:'cat'],
+⍝               [row:2; col:0; value:'fish']]
+⍝   },
+⍝   "listId2": {
+⍝     "name": "Shopping List"
+⍝     "rows" : 3
+⍝     "cols" : 2
+⍝     "cells": [[row:0; col:0; value:'egg'],
+⍝               [row:1; col:0; value:'bread'],
+⍝               [row:2; col:0; value:'butter'],
+⍝               [row:0; col:1; value:'salmon'],
+⍝               [row:1; col:1; value:'rice'],
+⍝               [row:2; col:1; value:'flour']]
+⍝   },
+⍝   "listId3": {
+⍝     "name": "Todo Items"
+⍝     "rows" : 3
+⍝     "cols" : 1
+⍝     "cells": [[row:0; col:0; value:'run'],
+⍝               [row:1; col:0; value:'eat'],
+⍝               [row:2; col:0; value:'sleep']]
+⍝   }
+⍝ }
+ DTBV←{⍵↓⍨-⊥⍨' '=⍵} ⍝ Quick fn to remove trailing blanks
+ UNS←'USER',⍕USERID
+ R←⎕NS '' ⍝ Init result object
+ N←⍴LS←DTBV¨⊂[2](⍎UNS).⎕NL 9 ⋄ I←0 ⍝ Number of lists managed for this user ⋄ Counter
+:While N≥I←I+1 ⍝ Loop by managed list to return ID objects w/ names
+   T←I⊃LS ⍝ This list ID
+   ('R.',T) ⎕NS ''
+   ((⍎'R.',T).name)←(⍎UNS,'.',T).name
+:EndWhile

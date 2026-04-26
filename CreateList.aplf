@@ -1,0 +1,44 @@
+ userid CreateList NEW;DTBV;ID;LIST;NSS;T;UNS
+⍝ Create a new list object in the given user's namespace
+
+⍝ Each user gets a namespace within this ws that holds their lists.  A
+⍝ user namespace is organized like so:
+
+⍝ Namespace: USER1
+⍝ {
+⍝   "listId1": {
+⍝     "name" : "My First List"
+⍝     "rows" : 3
+⍝     "cols" : 1
+⍝     "cells": [[row:0; col:0; value:'dog'],
+⍝               [row:1; col:0; value:'cat'],
+⍝               [row:2; col:0; value:'fish']]
+⍝   },
+⍝   "listId2": {
+⍝     "name": "Shopping List"
+⍝     "rows" : 3
+⍝     "cols" : 2
+⍝     "cells": [[row:0; col:0; value:'egg'],
+⍝               [row:1; col:0; value:'bread'],
+⍝               [row:2; col:0; value:'butter'],
+⍝               [row:0; col:1; value:'salmon'],
+⍝               [row:1; col:1; value:'rice'],
+⍝               [row:2; col:1; value:'flour']]
+⍝   },
+⍝   "listId3": {
+⍝     "name": "Todo Items"
+⍝     "rows" : 3
+⍝     "cols" : 1
+⍝     "cells": [[row:0; col:0; value:'run'],
+⍝               [row:1; col:0; value:'eat'],
+⍝               [row:2; col:0; value:'sleep']]
+⍝   }
+⍝ }
+
+ UNS←'USER',⍕userid
+ ID←'LIST',⍕1+1↑⍴(⍎UNS).⎕NL 9 ⍝ New list ID is LISTNNNNN where NNNNN is the list count
+ LIST←UNS,'.',ID
+ T←LIST ⎕NS '' ⍝ Empty namespace for new list
+ (⍎T).name←NEW ⍝ Name for list (not really used)
+ (⍎T).(rows cols)←1
+ (⍎T).cells←1⍴⊂0,0,⊂'' ⍝ Add one empty cell at loc 0 0 (⎕IO=0)

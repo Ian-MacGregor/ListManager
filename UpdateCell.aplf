@@ -1,0 +1,7 @@
+ userid UpdateCell RA;CELLS;COL;COLS;DTBV;I;LID;NSS;ROW;ROWS;T;UNS;VAL
+⍝ Update the given cell's value in the user's namespace
+ (LID ROW COL VAL)←RA ⋄ (ROW COL)←1+ROW COL
+ (ROWS COLS CELLS)←userid GetList LID
+ I←(↑CELLS)[;1 2]^.=¯1+ROW,COL ⋄ I←I/⍳⍴CELLS
+ ((I,3)⊃CELLS)←VAL
+ (⍎'USER',(⍕userid),'.',LID).cells←CELLS

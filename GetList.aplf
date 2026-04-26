@@ -1,0 +1,24 @@
+ R←userid GetList LID;DTBV;NSS;LS;UNS
+⍝ Return the contents of the list for the given listId (LID) for the
+⍝ current user:
+
+⍝ Each user gets a namespace within this ws that holds their lists.  A
+⍝ user namespace is organized like so:
+
+⍝ Namespace: USER1
+⍝ {
+⍝   "listId1": {
+⍝     "name": "My First List"
+⍝     "cells": [row, col, value], [row, col, value],...
+⍝   },
+⍝   "listId2": {
+⍝     "name": "Shopping List"
+⍝     "cells": [row, col, value], [row, col, value],...
+⍝   },
+⍝   "listId3": {
+⍝     "name": "Todo Items"
+⍝     "cells": [row, col, value], [row, col, value],...
+⍝   }
+⍝ }
+ UNS←'USER',⍕userid
+ R←(⍎UNS,'.',LID).(rows cols cells)

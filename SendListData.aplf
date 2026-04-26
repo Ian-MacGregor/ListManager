@@ -1,0 +1,8 @@
+ cns SendListData LIST;resp
+⍝ Send the "list_data" WebSocket message to update the shown list
+ resp←⎕NS '' ⍝ Return updated list contents
+ resp.type←'list_data'
+ resp.rows←LIST[1] ⍝ # of rows for list
+ resp.cols←LIST[2] ⍝ # of columns for list
+ resp.cells←3⊃LIST ⍝ cell objects (NCELLS×[row:#, col:#, value:''])
+ cns cns.Server.WsSend resp ⍝ Send the response to the client socket

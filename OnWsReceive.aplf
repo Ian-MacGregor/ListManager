@@ -1,0 +1,76 @@
+  r←OnWsReceive tns;endpoint;payload;cns;j;LIST;res;resp;valid
+ ⍝ tns is the connection's namespace for this thread (message)
+  r←0
+  payload←⎕JSON tns.Payload
+  cns←tns.##   ⍝ parent connection namespace
+  j←cns.Server ⍝ ref to the Jarvis server
+ :Select {6::⍵ ⋄ payload.type}''
+ :Case 'Endpoint' ⍝ For direct calls to functions in this ws
+    endpoint←(⍕j.CodeLocation),'.'@(=∘'/')⊢payload.Endpoint
+   :Trap 0
+      res←(⍎endpoint)payload.Payload
+   :Else
+      res←⎕DMX.EM,' occurred on call to "',endpoint,'"'
+   :EndTrap
+    resp←⎕NS''
+    resp.Type←'Result'
+    resp.Data←res
+    cns j.WsSend resp
+ :Case 'login' ⍝ User login process
+   ⍝ Authenticate user (valid ids are positive):
+   :if 0>userid←Authenticate (payload.username) (payload.password)
+     ⍝ Upon error, send a 'login_error' message:
+      resp←⎕NS ''
+      resp.type←'login_error'
+      resp.message←'Unrecognized username/password!'
+   :else ⍝ Success!
+      InitLists userid ⍝ Ensure a namespace exists for this user
+     ⍝ Upon success, return a "login_success" message with the user's name
+     ⍝ and their current list object.  The list object is a namespace of
+     ⍝ list id namespaces with one property each (name).
+      resp←⎕NS ''
+      resp.type←'login_success'
+      resp.username←payload.username
+      resp.lists←GetLists userid ⍝ Collection of list ids and names for this user
+   :endif
+    cns cns.Server.WsSend resp ⍝ Send the response to the client socket
+ :Case 'logout' ⋄ userid←0 ⍝ Set userid to 0 just in case
+ :Case 'create_list' ⍝ "New List" button clicked
+    userid CreateList payload.name ⍝ Modify the user's namespace
+    resp←⎕NS '' ⍝ Return updated list of lists
+    resp.type←'lists_update'
+    resp.lists←GetLists userid
+    cns cns.Server.WsSend resp ⍝ Send the response to the client socket
+ :Case 'get_list'
+    LIST←userid GetList payload.listId
+    cns SendListData LIST
+ :Case 'update_cell' ⍝ Update the specified cell's value
+    userid UpdateCell payload.(listId row col value)
+    LIST←userid GetList payload.listId
+    cns SendListData LIST
+ :Case 'add_row' ⍝ Add a row to the user's current table
+    userid AddRow payload.listId
+    LIST←userid GetList payload.listId
+    cns SendListData LIST
+ :Case 'add_column'  ⍝ Add a col to the user's current table
+    userid AddColumn payload.listId
+    LIST←userid GetList payload.listId
+    cns SendListData LIST
+ :Case 'del_row' ⍝ Delete given row of the user's current table
+    userid DelRow payload.(listId row)
+    LIST←userid GetList payload.listId
+    cns SendListData LIST
+ :Case 'del_column' ⍝ Delete given column of the user's current table
+    userid DelColumn payload.(listId col)
+    LIST←userid GetList payload.listId
+    cns SendListData LIST
+ :Case 'delete_list' ⍝ Delete the selected list
+    ⎕EX 'USER',(⍕userid),'.',payload.listId
+    resp←⎕NS '' ⍝ Return updated list of lists
+    resp.type←'lists_update'
+    resp.lists←GetLists userid
+    cns cns.Server.WsSend resp ⍝ Send the response to the client socket
+ :Else
+    ⎕←'Unknown payload type'
+    ⎕←⎕JSON payload
+ :EndSelect

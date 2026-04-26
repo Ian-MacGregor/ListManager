@@ -1,0 +1,7 @@
+ userid AddRow LID;CELLS;COL;ROW
+⍝ Add a row to the user's given listId:
+ (ROW COL CELLS)←userid GetList LID
+ ROW←ROW+1 ⍝ Add to the row count
+ CELLS←CELLS,⊂[2]((ROW-1),[1.5](⍳COL)-1),⊂''
+ (⍎'USER',(⍕userid),'.',LID).cells←CELLS
+ (⍎'USER',(⍕userid),'.',LID).rows←ROW

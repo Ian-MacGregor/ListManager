@@ -1,0 +1,5 @@
+ R←Authenticate RA;PASS;USER
+⍝ Return a valid user ID (positive integer) if the username and password
+⍝ are a valid combination or ¯1 if the combination is invalid.
+ (USER PASS)←RA ⍝ Username; Password
+:if USER≡'testuser' ⋄ :andif PASS≡'password' ⋄ R←1 ⋄ :else ⋄ R←¯1 ⋄ :endif

@@ -1,0 +1,546 @@
+ r←HtmlPage req;endpoints;j
+ :Access public
+ j←req.Server
+ →Skip⊣r←j.ScriptFollows
+⍝<!DOCTYPE html>
+⍝<html lang="en">
+⍝<head>
+⍝    <meta charset="UTF-8">
+⍝    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+⍝    <title>List Manager - React</title>
+⍝    <!-- React and ReactDOM from CDN -->
+⍝    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+⍝    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+⍝    <!-- Babel Standalone for JSX transformation -->
+⍝    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+⍝    <style>
+⍝        body {
+⍝            margin: 0;
+⍝            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+⍝        }
+⍝    </style>
+⍝</head>
+⍝<body>
+⍝    <div id="root"></div>
+⍝
+⍝    <!-- React component code with type="text/babel" -->
+⍝    <script type="text/babel">
+⍝        const { useState, useEffect, useRef } = React;
+⍝
+⍝        const WS_URL = 'ws://localhost:8080';
+⍝
+⍝        function ListManagerApp() {
+⍝          const [isLoggedIn, setIsLoggedIn] = useState(false);
+⍝          const [currentUser, setCurrentUser] = useState(null);
+⍝          const [username, setUsername] = useState('');
+⍝          const [password, setPassword] = useState('');
+⍝          const [loginError, setLoginError] = useState('');
+⍝          const [lists, setLists] = useState({});
+⍝          const [currentList, setCurrentList] = useState(null);
+⍝          const [tableData, setTableData] = useState({ rows: 1, cols: 1, cells: [] });
+⍝          const [isConnected, setIsConnected] = useState(false);
+⍝
+⍝          const wsRef = useRef(null);
+⍝
+⍝          useEffect(() => {
+⍝            connectWebSocket();
+⍝            return () => {
+⍝              if (wsRef.current) {
+⍝                wsRef.current.close();
+⍝              }
+⍝            };
+⍝          }, []);
+⍝
+⍝          const connectWebSocket = () => {
+⍝            const ws = new WebSocket(WS_URL);
+⍝            wsRef.current = ws;
+⍝
+⍝            ws.onopen = () => {
+⍝              console.log('WebSocket connected');
+⍝              setIsConnected(true);
+⍝            };
+⍝
+⍝            ws.onmessage = (event) => {
+⍝              const data = JSON.parse(event.data);
+⍝              handleServerMessage(data);
+⍝            };
+⍝
+⍝            ws.onclose = () => {
+⍝              console.log('WebSocket disconnected');
+⍝              setIsConnected(false);
+⍝              setTimeout(connectWebSocket, 3000);
+⍝            };
+⍝
+⍝            ws.onerror = (error) => {
+⍝              console.error('WebSocket error:', error);
+⍝            };
+⍝          };
+⍝
+⍝          const sendMessage = (message) => {
+⍝            if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
+⍝              wsRef.current.send(JSON.stringify(message));
+⍝              console.log('Sent message:', message);
+⍝            } else {
+⍝              console.error('WebSocket not connected');
+⍝            }
+⍝          };
+⍝
+⍝          const handleServerMessage = (data) => {
+⍝            switch (data.type) {
+⍝              case 'login_success':
+⍝                setCurrentUser(data.username);
+⍝                setLists(data.lists || {});
+⍝                setIsLoggedIn(true);
+⍝                setLoginError('');
+⍝                break;
+⍝              case 'login_error':
+⍝                setLoginError(data.message || 'Login failed');
+⍝                break;
+⍝              case 'lists_update':
+⍝                setLists(data.lists);
+⍝                break;
+⍝              case 'list_data':
+⍝                setTableData(data);
+⍝                break;
+⍝            }
+⍝          };
+⍝
+⍝          const handleLogin = (e) => {
+⍝            e.preventDefault();
+⍝            sendMessage({ type: 'login', username, password });
+⍝          };
+⍝
+⍝          const handleLogout = () => {
+⍝            sendMessage({ type: 'logout' });
+⍝            setIsLoggedIn(false);
+⍝            setCurrentUser(null);
+⍝            setLists({});
+⍝            setCurrentList(null);
+⍝            setUsername('');
+⍝            setPassword('');
+⍝            setLoginError('');
+⍝          };
+⍝
+⍝          const handleAddList = () => {
+⍝            const listName = prompt('Enter list name:');
+⍝            if (listName && listName.trim()) {
+⍝              sendMessage({ type: 'create_list', name: listName.trim() });
+⍝            }
+⍝          };
+⍝
+⍝          const handleSelectList = (listId) => {
+⍝            setCurrentList(listId);
+⍝            sendMessage({ type: 'get_list', listId });
+⍝          };
+⍝
+⍝          const handleDeleteList = (listId, e) => {
+⍝            e.stopPropagation();
+⍝            if (window.confirm('Are you sure you want to delete this list?')) {
+⍝              sendMessage({ type: 'delete_list', listId });
+⍝              if (currentList === listId) {
+⍝                setCurrentList(null);
+⍝              }
+⍝            }
+⍝          };
+⍝
+⍝          const handleUpdateCell = (row, col, value) => {
+⍝            sendMessage({ type: 'update_cell', listId: currentList, row, col, value });
+⍝          };
+⍝
+⍝          const handleAddRow = () => {
+⍝            sendMessage({ type: 'add_row', listId: currentList });
+⍝          };
+⍝
+⍝          const handleAddColumn = () => {
+⍝            sendMessage({ type: 'add_column', listId: currentList });
+⍝          };
+⍝
+⍝          const handleDelRow = () => {
+⍝            sendMessage({ type: 'del_row', listId: currentList, row});
+⍝          };
+⍝
+⍝          const handleDelColumn = () => {
+⍝            sendMessage({ type: 'del_column', listId: currentList, col});
+⍝          };
+⍝
+⍝          if (!isLoggedIn) {
+⍝            return (
+⍝              <>
+⍝                <LoginScreen
+⍝                  username={username}
+⍝                  setUsername={setUsername}
+⍝                  password={password}
+⍝                  setPassword={setPassword}
+⍝                  handleLogin={handleLogin}
+⍝                  loginError={loginError}
+⍝                />
+⍝                <ConnectionStatus isConnected={isConnected} />
+⍝              </>
+⍝            );
+⍝          }
+⍝
+⍝          return (
+⍝            <div style={{display: 'flex', height: '100vh', flexDirection: 'column'}}>
+⍝              <Header currentUser={currentUser} handleLogout={handleLogout} />
+⍝              <div style={{display: 'flex', flex: 1, overflow: 'hidden'}}>
+⍝                <Sidebar
+⍝                  lists={lists}
+⍝                  currentList={currentList}
+⍝                  handleAddList={handleAddList}
+⍝                  handleSelectList={handleSelectList}
+⍝                  handleDeleteList={handleDeleteList}
+⍝                />
+⍝                <ContentArea
+⍝                  currentList={currentList}
+⍝                  lists={lists}
+⍝                  tableData={tableData}
+⍝                  handleUpdateCell={handleUpdateCell}
+⍝                  handleAddRow={handleAddRow}
+⍝                  handleAddColumn={handleAddColumn}
+⍝                  handleDelRow={handleDelRow}
+⍝                  handleDelColumn={handleDelColumn}
+⍝                />
+⍝              </div>
+⍝              <ConnectionStatus isConnected={isConnected} />
+⍝            </div>
+⍝          );
+⍝        }
+⍝
+⍝        function LoginScreen({ username, setUsername, password, setPassword, handleLogin, loginError }) {
+⍝          return (
+⍝            <div style={{display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100vh', background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'}}>
+⍝              <div style={{background: 'white', padding: '40px', borderRadius: '12px', boxShadow: '0 10px 40px rgba(0,0,0,0.2)', width: '100%', maxWidth: '400px'}}>
+⍝                <h2 style={{marginBottom: '30px', color: '#333', textAlign: 'center'}}>List Manager</h2>
+⍝                <div>
+⍝                  <div style={{marginBottom: '20px'}}>
+⍝                    <label style={{display: 'block', marginBottom: '8px', color: '#555', fontWeight: 500}}>Username</label>
+⍝                    <input
+⍝                      type="text"
+⍝                      value={username}
+⍝                      onChange={(e) => setUsername(e.target.value)}
+⍝                      style={{width: '100%', padding: '12px', border: '2px solid #e0e0e0', borderRadius: '6px', fontSize: '14px', boxSizing: 'border-box'}}
+⍝                      onFocus={(e) => e.target.style.borderColor = '#667eea'}
+⍝                      onBlur={(e) => e.target.style.borderColor = '#e0e0e0'}
+⍝                    />
+⍝                  </div>
+⍝                  <div style={{marginBottom: '20px'}}>
+⍝                    <label style={{display: 'block', marginBottom: '8px', color: '#555', fontWeight: 500}}>Password</label>
+⍝                    <input
+⍝                      type="password"
+⍝                      value={password}
+⍝                      onChange={(e) => setPassword(e.target.value)}
+⍝                      style={{width: '100%', padding: '12px', border: '2px solid #e0e0e0', borderRadius: '6px', fontSize: '14px', boxSizing: 'border-box'}}
+⍝                      onFocus={(e) => e.target.style.borderColor = '#667eea'}
+⍝                      onBlur={(e) => e.target.style.borderColor = '#e0e0e0'}
+⍝                      onKeyPress={(e) => e.key === 'Enter' && handleLogin(e)}
+⍝                    />
+⍝                  </div>
+⍝                  <button
+⍝                    onClick={handleLogin}
+⍝                    style={{width: '100%', padding: '12px', background: '#667eea', color: 'white', border: 'none', borderRadius: '6px', fontSize: '16px', fontWeight: 600, cursor: 'pointer', boxSizing: 'border-box'}}
+⍝                    onMouseOver={(e) => e.target.style.background = '#5568d3'}
+⍝                    onMouseOut={(e) => e.target.style.background = '#667eea'}
+⍝                  >
+⍝                    Login
+⍝                  </button>
+⍝                  {loginError && <div style={{color: '#e74c3c', fontSize: '14px', marginTop: '10px', textAlign: 'center'}}>{loginError}</div>}
+⍝                </div>
+⍝              </div>
+⍝            </div>
+⍝          );
+⍝        }
+⍝
+⍝        function Header({ currentUser, handleLogout }) {
+⍝          return (
+⍝            <div style={{background: 'white', padding: '15px 30px', boxShadow: '0 2px 4px rgba(0,0,0,0.1)', display: 'flex', justifyContent: 'space-between', alignItems: 'center'}}>
+⍝              <h1 style={{fontSize: '24px', color: '#333'}}>List Manager</h1>
+⍝              <div style={{display: 'flex', alignItems: 'center', gap: '15px'}}>
+⍝                <span style={{color: '#666', fontWeight: 500}}>{currentUser}</span>
+⍝                <button
+⍝                  onClick={handleLogout}
+⍝                  style={{padding: '8px 20px', background: '#e74c3c', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 500}}
+⍝                  onMouseOver={(e) => e.target.style.background = '#c0392b'}
+⍝                  onMouseOut={(e) => e.target.style.background = '#e74c3c'}
+⍝                >
+⍝                  Logout
+⍝                </button>
+⍝              </div>
+⍝            </div>
+⍝          );
+⍝        }
+⍝
+⍝        function Sidebar({ lists, currentList, handleAddList, handleSelectList, handleDeleteList }) {
+⍝          return (
+⍝            <div style={{width: '280px', background: 'white', borderRight: '1px solid #e0e0e0', display: 'flex', flexDirection: 'column'}}>
+⍝              <div style={{padding: '20px', borderBottom: '1px solid #e0e0e0'}}>
+⍝                <button
+⍝                  onClick={handleAddList}
+⍝                  style={{width: '100%', padding: '12px', background: '#667eea', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontWeight: 600}}
+⍝                  onMouseOver={(e) => e.target.style.background = '#5568d3'}
+⍝                  onMouseOut={(e) => e.target.style.background = '#667eea'}
+⍝                >
+⍝                  + New List
+⍝                </button>
+⍝              </div>
+⍝              <div style={{flex: 1, overflowY: 'auto', padding: '10px'}}>
+⍝                {Object.keys(lists).map(listId => (
+⍝                  <div
+⍝                    key={listId}
+⍝                    onClick={() => handleSelectList(listId)}
+⍝                    style={{
+⍝                      padding: '12px 15px',
+⍝                      marginBottom: '5px',
+⍝                      background: currentList === listId ? '#667eea' : '#f8f9fa',
+⍝                      color: currentList === listId ? 'white' : 'inherit',
+⍝                      borderRadius: '6px',
+⍝                      cursor: 'pointer',
+⍝                      display: 'flex',
+⍝                      justifyContent: 'space-between',
+⍝                      alignItems: 'center'
+⍝                    }}
+⍝                    onMouseOver={(e) => {
+⍝                      if (currentList !== listId) e.currentTarget.style.background = '#e9ecef';
+⍝                    }}
+⍝                    onMouseOut={(e) => {
+⍝                      if (currentList !== listId) e.currentTarget.style.background = '#f8f9fa';
+⍝                    }}
+⍝                  >
+⍝                    <span style={{flex: 1, fontWeight: 500}}>{lists[listId].name}</span>
+⍝                    <button
+⍝                      onClick={(e) => handleDeleteList(listId, e)}
+⍝                      style={{
+⍝                        background: 'transparent',
+⍝                        border: 'none',
+⍝                        color: currentList === listId ? 'white' : '#e74c3c',
+⍝                        cursor: 'pointer',
+⍝                        padding: '4px 8px',
+⍝                        borderRadius: '4px',
+⍝                        fontSize: '18px'
+⍝                      }}
+⍝                      onMouseOver={(e) => e.target.style.background = 'rgba(0,0,0,0.1)'}
+⍝                      onMouseOut={(e) => e.target.style.background = 'transparent'}
+⍝                    >
+⍝                      ×
+⍝                    </button>
+⍝                  </div>
+⍝                ))}
+⍝              </div>
+⍝            </div>
+⍝          );
+⍝        }
+⍝
+⍝        function ContentArea({ currentList, lists, tableData, handleUpdateCell, handleAddRow, handleAddColumn, handleDelRow, handleDelColumn }) {
+⍝          if (!currentList) {
+⍝            return (
+⍝              <div style={{flex: 1, padding: '30px', overflow: 'auto', background: '#f5f5f5'}}>
+⍝                <div style={{display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#999', fontSize: '18px'}}>
+⍝                  Select a list to get started
+⍝                </div>
+⍝              </div>
+⍝            );
+⍝          }
+⍝
+⍝          return (
+⍝            <div style={{flex: 1, padding: '30px', overflow: 'auto', background: '#f5f5f5'}}>
+⍝              <div style={{background: 'white', padding: '20px', borderRadius: '8px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)'}}>
+⍝                <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px'}}>
+⍝                  <div style={{fontSize: '20px', fontWeight: 600, color: '#333'}}>{lists[currentList].name}</div>
+⍝                  <div style={{display: 'flex', gap: '10px'}}>
+⍝                    <button
+⍝                      onClick={handleAddRow}
+⍝                      style={{padding: '8px 16px', background: '#667eea', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px'}}
+⍝                      onMouseOver={(e) => e.target.style.background = '#5568d3'}
+⍝                      onMouseOut={(e) => e.target.style.background = '#667eea'}
+⍝                    >
+⍝                      Add Row
+⍝                    </button>
+⍝                    <button
+⍝                      onClick={handleAddColumn}
+⍝                      style={{padding: '8px 16px', background: '#667eea', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px'}}
+⍝                      onMouseOver={(e) => e.target.style.background = '#5568d3'}
+⍝                      onMouseOut={(e) => e.target.style.background = '#667eea'}
+⍝                    >
+⍝                      Add Column
+⍝                    </button>
+⍝                    <button
+⍝                      onClick={handleDelRow}
+⍝                      style={{padding: '8px 16px', background: '#667eea', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px'}}
+⍝                      onMouseOver={(e) => e.target.style.background = '#5568d3'}
+⍝                      onMouseOut={(e) => e.target.style.background = '#667eea'}
+⍝                    >
+⍝                      Delete Row
+⍝                    </button>
+⍝                    <button
+⍝                      onClick={handleDelColumn}
+⍝                      style={{padding: '8px 16px', background: '#667eea', color: 'white', border: 'none', borderRadius: '6px', cursor: 'pointer', fontSize: '14px'}}
+⍝                      onMouseOver={(e) => e.target.style.background = '#5568d3'}
+⍝                      onMouseOut={(e) => e.target.style.background = '#667eea'}
+⍝                    >
+⍝                      Delete Column
+⍝                    </button>
+⍝                  </div>
+⍝                </div>
+⍝                <DataTable
+⍝                  tableData={tableData}
+⍝                  handleUpdateCell={handleUpdateCell}
+⍝                />
+⍝              </div>
+⍝            </div>
+⍝          );
+⍝        }
+⍝
+⍝        function DataTable({ tableData, handleUpdateCell }) {
+⍝          const [columnWidths, setColumnWidths] = useState({});
+⍝          const [isResizing, setIsResizing] = useState(false);
+⍝          const [resizeData, setResizeData] = useState({ colIndex: -1, startX: 0, startWidth: 0 });
+⍝
+⍝          // Reset column widths when table data changes (switching tables)
+⍝          useEffect(() => {
+⍝            setColumnWidths({});
+⍝          }, [tableData.rows, tableData.cols]);
+⍝
+⍝          const handleMouseDown = (e, colIndex, currentWidth) => {
+⍝            setIsResizing(true);
+⍝            setResizeData({ colIndex, startX: e.pageX, startWidth: currentWidth });
+⍝            e.preventDefault();
+⍝          };
+⍝
+⍝          useEffect(() => {
+⍝            const handleMouseMove = (e) => {
+⍝              if (!isResizing) return;
+⍝              const diff = e.pageX - resizeData.startX;
+⍝              const newWidth = Math.max(50, resizeData.startWidth + diff);
+⍝              setColumnWidths(prev => ({ ...prev, [resizeData.colIndex]: newWidth }));
+⍝            };
+⍝
+⍝            const handleMouseUp = () => {
+⍝              setIsResizing(false);
+⍝            };
+⍝
+⍝            if (isResizing) {
+⍝              document.addEventListener('mousemove', handleMouseMove);
+⍝              document.addEventListener('mouseup', handleMouseUp);
+⍝            }
+⍝
+⍝            return () => {
+⍝              document.removeEventListener('mousemove', handleMouseMove);
+⍝              document.removeEventListener('mouseup', handleMouseUp);
+⍝            };
+⍝          }, [isResizing, resizeData]);
+⍝
+⍝          const getCellValue = (row, col) => {
+⍝            const cell = tableData.cells.find(c => c[0] === row && c[1] === col);
+⍝            return cell ? cell[2] : '';
+⍝          };
+⍝
+⍝          const rows = [];
+⍝          for (let i = 0; i < tableData.rows; i++) {
+⍝            const cells = [];
+⍝            for (let j = 0; j < tableData.cols; j++) {
+⍝              const width = columnWidths[j] || 150;
+⍝              const isHeader = i === 0;
+⍝
+⍝              cells.push(
+⍝                <td
+⍝                  key={j}
+⍝                  style={{
+⍝                    width: `${width}px`,
+⍝                    border: '1px solid #ddd',
+⍝                    padding: 0,
+⍝                    position: 'relative',
+⍝                    minWidth: '50px',
+⍝                    background: isHeader ? '#f8f9fa' : 'white',
+⍝                    borderBottom: isHeader ? '2px solid #667eea' : '1px solid #ddd'
+⍝                  }}
+⍝                >
+⍝                  <input
+⍝                    key={`${i}-${j}-${getCellValue(i, j)}`}
+⍝                    type="text"
+⍝                    defaultValue={getCellValue(i, j)}
+⍝                    onBlur={(e) => {
+⍝                      handleUpdateCell(i, j, e.target.value);
+⍝                      e.target.style.outline = 'none';
+⍝                    }}
+⍝                    onFocus={(e) => e.target.style.outline = '2px solid #667eea'}
+⍝                    style={{
+⍝                      width: '100%',
+⍝                      border: 'none',
+⍝                      padding: '12px',
+⍝                      fontSize: '14px',
+⍝                      background: isHeader ? '#f8f9fa' : 'white',
+⍝                      fontWeight: isHeader ? 600 : 'normal',
+⍝                      color: isHeader ? '#333' : 'inherit',
+⍝                      boxSizing: 'border-box'
+⍝                    }}
+⍝                  />
+⍝                  {i === 0 && j < tableData.cols - 1 && (
+⍝                    <div
+⍝                      onMouseDown={(e) => handleMouseDown(e, j, width)}
+⍝                      style={{
+⍝                        position: 'absolute',
+⍝                        top: 0,
+⍝                        right: '-3px',
+⍝                        width: '6px',
+⍝                        height: '100%',
+⍝                        cursor: 'col-resize',
+⍝                        zIndex: 10,
+⍝                        userSelect: 'none',
+⍝                        background: isResizing && resizeData.colIndex === j ? 'rgba(102, 126, 234, 0.5)' : 'transparent'
+⍝                      }}
+⍝                      onMouseOver={(e) => {
+⍝                        if (!isResizing) e.target.style.background = 'rgba(102, 126, 234, 0.3)';
+⍝                      }}
+⍝                      onMouseOut={(e) => {
+⍝                        if (!isResizing) e.target.style.background = 'transparent';
+⍝                      }}
+⍝                    />
+⍝                  )}
+⍝                </td>
+⍝              );
+⍝            }
+⍝            rows.push(<tr key={i}>{cells}</tr>);
+⍝          }
+⍝
+⍝          return (
+⍝            <table style={{width: 'auto', borderCollapse: 'collapse', tableLayout: 'auto'}}>
+⍝              <tbody>{rows}</tbody>
+⍝            </table>
+⍝          );
+⍝        }
+⍝
+⍝        function ConnectionStatus({ isConnected }) {
+⍝          return (
+⍝            <div style={{
+⍝              position: 'fixed',
+⍝              bottom: '20px',
+⍝              right: '20px',
+⍝              padding: '10px 20px',
+⍝              borderRadius: '6px',
+⍝              fontSize: '14px',
+⍝              fontWeight: 500,
+⍝              boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
+⍝              background: isConnected ? '#27ae60' : '#e74c3c',
+⍝              color: 'white'
+⍝            }}>
+⍝              {isConnected ? 'Connected' : 'Disconnected'}
+⍝            </div>
+⍝          );
+⍝        }
+⍝
+⍝        // Render the app
+⍝        const root = ReactDOM.createRoot(document.getElementById('root'));
+⍝        root.render(<ListManagerApp />);
+⍝    </script>
+⍝</body>
+⍝</html>
+ Skip:
+ endpoints←j.({⍵/⍨0=CheckFunctionName ⍵}EndPoints CodeLocation)
+ :If 0∊⍴endpoints
+     endpoints←'<b>No Endpoints Found</b>'
+ :Else
+     endpoints←∊{'<option value="',⍵,'">',⍵,'</option>'}¨'/'@('.'=⊢)¨endpoints
+     endpoints←'<select id="function" name="function">',endpoints,'</select>'
+ :EndIf
+ r←endpoints{i←⍵⍳'⍠' ⋄ ((i-1)↑⍵),⍺,i↓⍵}r
+ r←(⍕j.Port){i←⍵⍳'⍴' ⋄ ((i-1)↑⍵),⍺,i↓⍵}r
+ r←'UTF-8'⎕UCS r

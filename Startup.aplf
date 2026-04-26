@@ -1,0 +1,6 @@
+r←Startup jarvis
+⍝ Start up the list manager
+⍝ returns 0.
+userid←0
+⎕←'Ready to manage lists!'
+r←0

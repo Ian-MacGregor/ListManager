@@ -1,0 +1,7 @@
+ userid DelRow RA;CELLS;COL;DROW;LID;ROW
+ (LID DROW)←RA ⍝ ListId & row # to delete
+⍝ Add a row to the user's given listId:
+ (ROW COL CELLS)←userid GetList LID
+ CELLS←CELLS[(⍳ROW)~DROW;] ⍝ Array w/o delete row
+ (⍎'USER',(⍕userid),'.',LID).cells←CELLS
+ (⍎'USER',(⍕userid),'.',LID).rows←ROW-1

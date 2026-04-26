@@ -1,0 +1,30 @@
+ InitLists userid;DTBV;NSS;UNS
+⍝ Check to see if the current user (userid) has a corresponding
+⍝ namespace defined in the current namespace (for storing lists).
+⍝ If they do not have one, create one.  Namespaces for user lists
+⍝ are named like "USER#" where # is the user number (userid).
+
+⍝ Namespaces for user lists are organized like this:
+
+⍝ Namespace: USER1
+⍝ {
+⍝   "listId1": {
+⍝     "name": "My First List"
+⍝     "data": array[][]
+⍝   },
+⍝   "listId2": {
+⍝     "name": "Shopping List"
+⍝     "data": array[][]
+⍝   },
+⍝   "listId3": {
+⍝     "name": "Todo Items"
+⍝     "data": array[][]
+⍝   }
+⍝ }
+
+ DTBV←{⍵↓⍨-⊥⍨' '=⍵} ⍝ Quick fn to remove trailing blanks
+ UNS←'USER',⍕userid
+ NSS←DTBV¨⊂[2]⎕NL 9 ⍝ Namespaces in this ws/ns (w/o trailing blanks)
+:If ~(⊂UNS)∊NSS ⍝ Create an empty namespace
+   UNS ⎕NS ''
+:EndIf

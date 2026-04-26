@@ -1,0 +1,4 @@
+ r←Shutdown
+⍝ Kill the list manager
+ ⎕←'List manager shut down'
+ r←0

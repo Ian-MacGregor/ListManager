@@ -1,0 +1,7 @@
+userid AddColumn LID;CELLS;COL;ROW
+⍝ Add a column to the user's given listId:
+ (ROW COL CELLS)←userid GetList LID
+ COL←COL+1 ⍝ Add to the col count
+ CELLS←CELLS,⊂[2](((⍳ROW)-1),[1.5]COL-1),⊂''
+ (⍎'USER',(⍕userid),'.',LID).cells←CELLS
+ (⍎'USER',(⍕userid),'.',LID).cols←COL
